@@ -16,7 +16,6 @@ services:
 
     volumes:
       - postgres_data:/var/lib/postgresql/data
-      - ./docker/init.sql:/docker-entrypoint-initdb.d/init.sql
 
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U admin -d carbon_calculator"]
@@ -48,6 +47,8 @@ services:
     restart: unless-stopped
     ports:
       - "3000:80"
+    volumes:
+      - ./frontend:/usr/share/nginx/html
     depends_on:
       - backend
 

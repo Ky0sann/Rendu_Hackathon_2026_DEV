@@ -46,13 +46,16 @@ export function AppShell({ activePath, title, breadcrumb, topbarRight, contentHt
       </div>
 
       <div class="sidebar-footer">
-        <div class="sidebar-user" title="Profil (non connecté)">
-          <div class="avatar">—</div>
+        <div class="sidebar-user">
+          <div class="avatar">${(localStorage.getItem("userEmail") || "U").substring(0, 1).toUpperCase()}</div>
           <div class="sidebar-user-info">
-            <div class="sidebar-user-name">Utilisateur</div>
-            <div class="sidebar-user-role">Non connecté</div>
+            <div class="sidebar-user-name">${localStorage.getItem("userEmail") || "Utilisateur"}</div>
+            <div class="sidebar-user-role">Connecté</div>
           </div>
         </div>
+        <a href="#" id="logout-btn" class="nav-item" style="margin-top: 10px; color: #d32f2f;">
+          <span class="nav-icon">🚪</span>Déconnexion
+        </a>
       </div>
     </aside>
 

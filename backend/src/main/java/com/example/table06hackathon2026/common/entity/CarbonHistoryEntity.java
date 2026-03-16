@@ -19,7 +19,7 @@ public class CarbonHistoryEntity {
     private Long id;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "site")
+    @JoinColumn(name = "site_id")
     private SiteEntity site;
 
     @Column(name = "construction_co2")
@@ -33,4 +33,22 @@ public class CarbonHistoryEntity {
 
     @Column(name = "calculated_at")
     private Instant calculatedAt;
+
+    @Column(name="created_at")
+    private Instant createdAt;
+
+    @Column(name="updated_at")
+    private Instant updatedAt;
+
+    @PrePersist
+    protected void onCreate() {
+        this.createdAt = Instant.now();
+        this.updatedAt = Instant.now();
+    }
+
+    @PreUpdate
+    protected void onUpdate() {
+        this.updatedAt = Instant.now();
+    }
+
 }

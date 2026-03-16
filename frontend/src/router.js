@@ -1,4 +1,5 @@
 import { LoginPage } from "./pages/login.js";
+import { SignupPage } from "./pages/signup.js";
 import { DashboardPage } from "./pages/dashboard.js";
 import { SiteFormPage } from "./pages/siteForm.js";
 import { SiteDetailPage } from "./pages/siteDetail.js";
@@ -7,6 +8,7 @@ import { HistoryPage } from "./pages/history.js";
 
 const routes = {
   "/login": LoginPage,
+  "/signup": SignupPage,
   "/dashboard": DashboardPage,
   "/sites/nouveau": SiteFormPage,
   "/sites/detail": SiteDetailPage,

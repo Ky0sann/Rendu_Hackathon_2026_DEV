@@ -3,6 +3,8 @@ package com.example.table06hackathon2026.common.utils;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.SignatureAlgorithm;
 import io.jsonwebtoken.security.Keys;
+import jakarta.servlet.http.Cookie;
+import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.stereotype.Component;
 
 import java.security.Key;
@@ -15,16 +17,16 @@ public class JwtUtil {
             "M1bWUrmuWy5kJ8rlbZsr2b1x1GttK5hYhH4wLJn5VRY".getBytes()
     );
 
-    public String generateToken(String email) {
+    public String generateToken(String id) {
         return Jwts.builder()
-                .setSubject(email)
+                .setSubject(id)
                 .setIssuedAt(new Date())
                 .setExpiration(new Date(System.currentTimeMillis() + 86400000))
                 .signWith(SECRET, SignatureAlgorithm.HS256)
                 .compact();
     }
 
-    public String extractEmail(String token) {
+    public String extractId(String token) {
         return Jwts.parserBuilder()
                 .setSigningKey(SECRET)
                 .build()
@@ -32,4 +34,21 @@ public class JwtUtil {
                 .getBody()
                 .getSubject();
     }
+
+    public static void attachTokenCookie(HttpServletResponse response, String token, boolean secure) {
+        Cookie cookie = new Cookie("token", token);
+        cookie.setHttpOnly(true);
+        cookie.setSecure(secure);
+        cookie.setPath("/");
+        cookie.setMaxAge(12 * 60 * 60);
+
+        if (secure) {
+            cookie.setAttribute("SameSite", "None");
+        } else {
+            cookie.setAttribute("SameSite", "Lax");
+        }
+
+        response.addCookie(cookie);
+    }
+
 }

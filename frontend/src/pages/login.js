@@ -45,36 +45,31 @@ export function LoginPage() {
           <label class="form-label" for="email">Email</label>
           <div class="form-input-icon">
             <span class="icon" aria-hidden="true">✉️</span>
-            <input id="email" class="form-input" placeholder="email@entreprise.com" autocomplete="username" />
+            <input id="login-email" class="form-input" placeholder="email@entreprise.com" autocomplete="username" />
           </div>
         </div>
         <div class="form-group">
           <label class="form-label" for="password">Mot de passe</label>
           <div class="form-input-icon">
             <span class="icon" aria-hidden="true">🔒</span>
-            <input id="password" class="form-input" placeholder="••••••••" type="password" autocomplete="current-password" />
+            <input id="login-password" class="form-input" placeholder="••••••••" type="password" autocomplete="current-password" />
           </div>
         </div>
 
         <div class="login-forgot"><a href="#" onclick="return false;">Mot de passe oublié ?</a></div>
 
-        <a class="btn-primary" href="${href("/dashboard")}" style="display:inline-flex;align-items:center;justify-content:center;text-decoration:none;">
+        <button id="login-submit" class="btn-primary" style="width: 100%; border: none; cursor: pointer;">
           Se connecter
-        </a>
+        </button>
 
         <div class="login-jwt">
           <span class="login-jwt-icon" aria-hidden="true">🔐</span>
           <div class="login-jwt-text">Authentification sécurisée par <strong>JWT</strong> (backend) · Session chiffrée · RGPD</div>
         </div>
 
-        <div class="login-divider"><span>ou</span></div>
-        <button class="login-sso" type="button" onclick="return false;">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <rect x="3" y="3" width="18" height="18" rx="3"></rect>
-            <path d="M9 12h6M12 9v6"></path>
-          </svg>
-          Connexion SSO entreprise
-        </button>
+        <div class="login-signup-link" style="margin-top: 20px; text-align: center; font-size: 0.9rem; color: #666;">
+          Pas encore de compte ? <a href="${href("/signup")}" style="color: #2e7d32; font-weight: 600; text-decoration: none;">S'inscrire</a>
+        </div>
       </div>
     </div>
   </div>
