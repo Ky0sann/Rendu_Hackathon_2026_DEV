@@ -19,11 +19,11 @@ public class SiteMaterialsEntity {
     private int id;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name= "site")
+    @JoinColumn(name= "site_id")
     private SiteEntity site;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name= "materials")
+    @JoinColumn(name= "materials_id")
     private MaterialsEntity materials;
 
     @Column(name="created_at")
@@ -31,5 +31,17 @@ public class SiteMaterialsEntity {
 
     @Column(name="updated_at")
     private Instant updatedAt;
+
+    @PrePersist
+    protected void onCreate() {
+        this.createdAt = Instant.now();
+        this.updatedAt = Instant.now();
+    }
+
+    @PreUpdate
+    protected void onUpdate() {
+        this.updatedAt = Instant.now();
+    }
+
 
 }
