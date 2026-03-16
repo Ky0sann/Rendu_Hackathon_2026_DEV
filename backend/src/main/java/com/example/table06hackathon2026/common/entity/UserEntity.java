@@ -5,6 +5,8 @@ import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.time.Instant;
+
 @Entity
 @Table(name = "users")
 @Data
@@ -14,11 +16,18 @@ public class UserEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Column(name = "id")
     private Long id;
 
-    @Column(nullable = false, unique = true)
+    @Column(nullable = false, unique = true, name="email")
     private String email;
 
-    @Column(nullable = false)
+    @Column(nullable = false, name="password")
     private String password;
+
+    @Column(name="created_at")
+    private Instant createdAt;
+
+    @Column(name="updated_at")
+    private Instant updatedAt;
 }
