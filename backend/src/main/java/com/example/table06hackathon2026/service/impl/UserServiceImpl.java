@@ -6,6 +6,7 @@ import com.example.table06hackathon2026.common.entity.UserEntity;
 import com.example.table06hackathon2026.common.repository.UserRepository;
 import com.example.table06hackathon2026.common.utils.JwtUtil;
 import com.example.table06hackathon2026.service.UserService;
+import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -19,7 +20,7 @@ public class UserServiceImpl implements UserService {
     private final PasswordEncoder passwordEncoder;
 
     @Override
-    public AuthResponse signup(AuthRequest request) {
+    public AuthResponse signup(AuthRequest request, HttpServletResponse response) {
         if (userRepository.findByEmail(request.email()).isPresent()) {
             throw new RuntimeException("Email already exists");
         }
@@ -31,11 +32,14 @@ public class UserServiceImpl implements UserService {
         userRepository.save(user);
 
         String token = jwtUtil.generateToken(user.getEmail());
+
+        JwtUtil.attachTokenCookie(response, token, false); // false = dev
+
         return new AuthResponse(token);
     }
 
     @Override
-    public AuthResponse login(AuthRequest request) {
+    public AuthResponse login(AuthRequest request, HttpServletResponse response) {
         UserEntity user = userRepository.findByEmail(request.email())
                 .orElseThrow(() -> new RuntimeException("Invalid credentials"));
 
@@ -44,6 +48,9 @@ public class UserServiceImpl implements UserService {
         }
 
         String token = jwtUtil.generateToken(user.getEmail());
+
+        JwtUtil.attachTokenCookie(response, token, false);
+
         return new AuthResponse(token);
     }
 }
