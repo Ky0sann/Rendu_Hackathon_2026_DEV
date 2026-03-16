@@ -116,3 +116,10 @@ ON CONFLICT (id) DO NOTHING;
 
 -- Réactiver les contraintes FK
 SET session_replication_role = 'origin';
+
+
+SELECT setval(pg_get_serial_sequence('users', 'id'), (SELECT MAX(id) FROM users));
+SELECT setval(pg_get_serial_sequence('sites', 'id'), (SELECT MAX(id) FROM sites));
+SELECT setval(pg_get_serial_sequence('materials', 'id'), (SELECT MAX(id) FROM materials));
+SELECT setval(pg_get_serial_sequence('site_materials', 'id'), (SELECT MAX(id) FROM site_materials));
+SELECT setval(pg_get_serial_sequence('carbon_history', 'id'), (SELECT MAX(id) FROM carbon_history));
