@@ -1,0 +1,14 @@
+E:\Users\MathisHUARD\Cours - B3\Hackathon\hacktathon\backend\src\main\java\com\example\table06hackathon2026\common\dto\user\AuthRequest.java
+E:\Users\MathisHUARD\Cours - B3\Hackathon\hacktathon\backend\src\main\java\com\example\table06hackathon2026\common\dto\user\AuthResponse.java
+E:\Users\MathisHUARD\Cours - B3\Hackathon\hacktathon\backend\src\main\java\com\example\table06hackathon2026\common\entity\CarbonHistoryEntity.java
+E:\Users\MathisHUARD\Cours - B3\Hackathon\hacktathon\backend\src\main\java\com\example\table06hackathon2026\common\entity\MaterialsEntity.java
+E:\Users\MathisHUARD\Cours - B3\Hackathon\hacktathon\backend\src\main\java\com\example\table06hackathon2026\common\entity\SiteEntity.java
+E:\Users\MathisHUARD\Cours - B3\Hackathon\hacktathon\backend\src\main\java\com\example\table06hackathon2026\common\entity\SiteMaterialsEntity.java
+E:\Users\MathisHUARD\Cours - B3\Hackathon\hacktathon\backend\src\main\java\com\example\table06hackathon2026\common\entity\UserEntity.java
+E:\Users\MathisHUARD\Cours - B3\Hackathon\hacktathon\backend\src\main\java\com\example\table06hackathon2026\common\repository\UserRepository.java
+E:\Users\MathisHUARD\Cours - B3\Hackathon\hacktathon\backend\src\main\java\com\example\table06hackathon2026\common\security\SecurityConfig.java
+E:\Users\MathisHUARD\Cours - B3\Hackathon\hacktathon\backend\src\main\java\com\example\table06hackathon2026\common\utils\JwtUtil.java
+E:\Users\MathisHUARD\Cours - B3\Hackathon\hacktathon\backend\src\main\java\com\example\table06hackathon2026\controller\AuthController.java
+E:\Users\MathisHUARD\Cours - B3\Hackathon\hacktathon\backend\src\main\java\com\example\table06hackathon2026\service\impl\UserServiceImpl.java
+E:\Users\MathisHUARD\Cours - B3\Hackathon\hacktathon\backend\src\main\java\com\example\table06hackathon2026\service\UserService.java
+E:\Users\MathisHUARD\Cours - B3\Hackathon\hacktathon\backend\src\main\java\com\example\table06hackathon2026\Table06Hackathon2026Application.java

@@ -26,6 +26,9 @@ public class SiteMaterialsEntity {
     @JoinColumn(name= "materials_id")
     private MaterialsEntity materials;
 
+    @Column(nullable = false)
+    private Double quantity;
+
     @Column(name="created_at")
     private Instant createdAt;
 

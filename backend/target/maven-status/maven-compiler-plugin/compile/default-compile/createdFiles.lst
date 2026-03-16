@@ -1,0 +1,11 @@
+com\example\table06hackathon2026\common\entity\SiteEntity.class
+com\example\table06hackathon2026\Table06Hackathon2026Application.class
+com\example\table06hackathon2026\common\entity\CarbonHistoryEntity.class
+com\example\table06hackathon2026\common\entity\UserEntity.class
+com\example\table06hackathon2026\common\entity\SiteMaterialsEntity.class
+com\example\table06hackathon2026\common\entity\MaterialsEntity.class
+com\example\table06hackathon2026\common\dto\user\AuthRequest.class
+com\example\table06hackathon2026\common\security\SecurityConfig.class
+com\example\table06hackathon2026\common\utils\JwtUtil.class
+com\example\table06hackathon2026\common\dto\user\AuthResponse.class
+com\example\table06hackathon2026\common\repository\UserRepository.class

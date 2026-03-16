@@ -82,11 +82,12 @@ WITH RECURSIVE seq AS (
     SELECT n + 1 FROM seq WHERE n < 500
 )
 INSERT INTO site_materials
-(id, site_id, materials_id, created_at, updated_at)
+(id, site_id, materials_id, quantity, created_at, updated_at)
 SELECT
     n,
     ((n-1)%100)+1,
     ((n-1)%20)+1,
+    FLOOR(5 + RANDOM()*200),
     NOW(),
     NOW()
 FROM seq
