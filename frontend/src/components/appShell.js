@@ -31,12 +31,6 @@ export function AppShell({ activePath, title, breadcrumb, topbarRight, contentHt
         ${navItem({ label: "Historique", icon: "📈", to: "/history", activePath })}
       </div>
 
-      <div class="sidebar-section">
-        <div class="sidebar-section-label">Rapports</div>
-        <div class="nav-item" role="link" aria-disabled="true"><span class="nav-icon">📄</span>Rapports PDF</div>
-        <div class="nav-item" role="link" aria-disabled="true"><span class="nav-icon">⚙️</span>Paramètres</div>
-      </div>
-
       <div class="sidebar-footer">
         <div class="sidebar-user">
           <div class="avatar">${(localStorage.getItem("userEmail") || "U").substring(0, 1).toUpperCase()}</div>
