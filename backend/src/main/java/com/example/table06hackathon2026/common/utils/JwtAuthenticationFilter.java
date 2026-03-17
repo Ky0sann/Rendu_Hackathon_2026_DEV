@@ -28,31 +28,39 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                                     HttpServletResponse response,
                                     FilterChain filterChain) throws ServletException, IOException {
 
-        Cookie[] cookies = request.getCookies();
-        if (cookies != null) {
-            Arrays.stream(cookies)
-                    .filter(c -> "token".equals(c.getName()))
-                    .findFirst()
-                    .ifPresent(cookie -> {
-                        String jwt = cookie.getValue();
+        String jwt = resolveToken(request);
 
-                        String userId = jwtUtil.extractId(jwt);
-
-                        if (userId != null && SecurityContextHolder.getContext().getAuthentication() == null) {
-
-                            UsernamePasswordAuthenticationToken auth = new UsernamePasswordAuthenticationToken(
-                                    userId,
-                                    null,
-                                    List.of(new SimpleGrantedAuthority("ROLE_USER")) // rôle par défaut
-                            );
-
-                            auth.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
-
-                            SecurityContextHolder.getContext().setAuthentication(auth);
-                        }
-                    });
+        if (jwt != null && SecurityContextHolder.getContext().getAuthentication() == null) {
+            String userId = jwtUtil.extractId(jwt);
+            if (userId != null) {
+                UsernamePasswordAuthenticationToken auth = new UsernamePasswordAuthenticationToken(
+                        userId,
+                        null,
+                        List.of(new SimpleGrantedAuthority("ROLE_USER"))
+                );
+                auth.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
+                SecurityContextHolder.getContext().setAuthentication(auth);
+            }
         }
 
         filterChain.doFilter(request, response);
+    }
+
+    private String resolveToken(HttpServletRequest request) {
+        // 1. Authorization: Bearer <token>
+        String bearerHeader = request.getHeader("Authorization");
+        if (bearerHeader != null && bearerHeader.startsWith("Bearer ")) {
+            return bearerHeader.substring(7);
+        }
+        // 2. Cookie token=<token>
+        Cookie[] cookies = request.getCookies();
+        if (cookies != null) {
+            return Arrays.stream(cookies)
+                    .filter(c -> "token".equals(c.getName()))
+                    .map(Cookie::getValue)
+                    .findFirst()
+                    .orElse(null);
+        }
+        return null;
     }
 }

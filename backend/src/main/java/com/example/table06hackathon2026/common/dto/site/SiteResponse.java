@@ -6,9 +6,15 @@ public record SiteResponse(
         Long id,
         String name,
         String location,
+        String buildingType,
+        Integer constructionYear,
+        String certification,
         Double surface,
         Integer parkingPlace,
         Integer employeeCount,
-        Integer energyConsumption,
+        Double electricityKwh,
+        Double gasM3,
+        Double occupancyRate,
+        Double carpoolingRate,
         List<MaterialQuantity> materials
 ) {}

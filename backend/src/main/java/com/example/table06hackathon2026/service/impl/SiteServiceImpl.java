@@ -38,21 +38,33 @@ public class SiteServiceImpl implements SiteService {
         site.setUser(user);
         site.setName(request.name());
         site.setLocation(request.location());
-        site.setSurface(request.surface());
-        site.setParkingPlace(request.parkingPlace());
-        site.setEmployeeCount(request.employeeCount());
-        site.setEnergyConsumption(request.energyConsumption());
+        site.setSurface(request.surfaceM2());
+        site.setParkingPlace(request.parkingSpaces());
+        site.setEmployeeCount(request.employees());
+        site.setEnergyConsumption(request.electricityKwh() != null ? request.electricityKwh().intValue() : null);
+        site.setBuildingType(request.buildingType());
+        site.setConstructionYear(request.constructionYear());
+        site.setCertification(request.certification());
+        site.setOccupancyRate(request.occupancyRate());
+        site.setElectricityKwh(request.electricityKwh());
+        site.setGasM3(request.gasM3());
+        site.setCarpoolingRate(request.carpoolingRate());
 
         siteRepository.save(site);
 
-        List<SiteMaterialsEntity> siteMaterials = request.materials().stream().map(mq -> {
-            MaterialsEntity material = materialsRepository.findById(mq.materialId())
-                    .orElseThrow(() -> new RuntimeException("Material not found: " + mq.materialId()));
+        List<SiteMaterialsEntity> siteMaterials = request.materials().stream().map(mr -> {
+            MaterialsEntity material = materialsRepository.findByNameIgnoreCase(mr.name())
+                    .orElseGet(() -> {
+                        MaterialsEntity newMaterial = new MaterialsEntity();
+                        newMaterial.setName(mr.name());
+                        newMaterial.setUnits(mr.unit() != null ? mr.unit() : "unit");
+                        return materialsRepository.save(newMaterial);
+                    });
 
             SiteMaterialsEntity sme = new SiteMaterialsEntity();
             sme.setSite(site);
             sme.setMaterials(material);
-            sme.setQuantity(mq.quantity());
+            sme.setQuantity(mr.quantity());
 
             return siteMaterialsRepository.save(sme);
         }).toList();
@@ -61,16 +73,7 @@ public class SiteServiceImpl implements SiteService {
                 .map(sm -> new MaterialQuantity(sm.getMaterials().getId(), sm.getQuantity()))
                 .toList();
 
-        return new SiteResponse(
-                site.getId(),
-                site.getName(),
-                site.getLocation(),
-                site.getSurface(),
-                site.getParkingPlace(),
-                site.getEmployeeCount(),
-                site.getEnergyConsumption(),
-                responseMaterials
-        );
+        return buildResponse(site, responseMaterials);
     }
 
     @Override
@@ -84,42 +87,26 @@ public class SiteServiceImpl implements SiteService {
                             .map(sm -> new MaterialQuantity(sm.getMaterials().getId(), sm.getQuantity()))
                             .toList();
 
-                    return new SiteResponse(
-                            site.getId(),
-                            site.getName(),
-                            site.getLocation(),
-                            site.getSurface(),
-                            site.getParkingPlace(),
-                            site.getEmployeeCount(),
-                            site.getEnergyConsumption(),
-                            materials
-                    );
+                    return buildResponse(site, materials);
                 })
                 .toList();
     }
 
-    @Override
-    public SiteResponse getSiteById(Long id, Long userId) {
-
-        SiteEntity site = siteRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Site not found"));
-
-        List<MaterialQuantity> materials = siteMaterialsRepository.findBySiteId(site.getId())
-                .stream()
-                .map(sm -> new MaterialQuantity(
-                        sm.getMaterials().getId(),
-                        sm.getQuantity()
-                ))
-                .toList();
-
+    private SiteResponse buildResponse(SiteEntity site, List<MaterialQuantity> materials) {
         return new SiteResponse(
                 site.getId(),
                 site.getName(),
                 site.getLocation(),
+                site.getBuildingType(),
+                site.getConstructionYear(),
+                site.getCertification(),
                 site.getSurface(),
                 site.getParkingPlace(),
                 site.getEmployeeCount(),
-                site.getEnergyConsumption(),
+                site.getElectricityKwh(),
+                site.getGasM3(),
+                site.getOccupancyRate(),
+                site.getCarpoolingRate(),
                 materials
         );
     }

@@ -9,4 +9,5 @@ import java.util.Optional;
 @Repository
 public interface MaterialsRepository extends JpaRepository<MaterialsEntity, Long> {
     Optional<MaterialsEntity> findByName(String name);
+    Optional<MaterialsEntity> findByNameIgnoreCase(String name);
 }

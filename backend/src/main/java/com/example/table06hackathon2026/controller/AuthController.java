@@ -1,6 +1,7 @@
 package com.example.table06hackathon2026.controller;
 
 import com.example.table06hackathon2026.common.dto.user.AuthRequest;
+import com.example.table06hackathon2026.common.dto.user.AuthResponse;
 import com.example.table06hackathon2026.service.UserService;
 import jakarta.servlet.http.HttpServletResponse;
 import io.swagger.v3.oas.annotations.Operation;
@@ -11,6 +12,7 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -31,10 +33,9 @@ public class AuthController {
                     @ApiResponse(responseCode = "400", description = "Requête invalide")
             }
     )
-    public ResponseEntity<Void> signup(@Valid @RequestBody AuthRequest request, HttpServletResponse response) {
+    public ResponseEntity<AuthResponse> signup(@Valid @RequestBody AuthRequest request, HttpServletResponse response) {
         System.out.println(request);
-        userService.signup(request, response);
-        return ResponseEntity.ok().build();
+        return ResponseEntity.ok(userService.signup(request, response));
     }
 
     @PostMapping("/login")
@@ -46,8 +47,7 @@ public class AuthController {
                     @ApiResponse(responseCode = "401", description = "Identifiants invalides")
             }
     )
-    public ResponseEntity<Void> login(@RequestBody AuthRequest request, HttpServletResponse response) {
-        userService.login(request, response);
-        return ResponseEntity.ok().build();
+    public ResponseEntity<AuthResponse> login(@RequestBody AuthRequest request, HttpServletResponse response) {
+        return ResponseEntity.ok(userService.login(request, response));
     }
 }

@@ -37,6 +37,27 @@ public class SiteEntity {
     @Column(name="energy_consumption")
     private Integer energyConsumption;
 
+    @Column(name="building_type", length = 100)
+    private String buildingType;
+
+    @Column(name="construction_year")
+    private Integer constructionYear;
+
+    @Column(name="certification", length = 100)
+    private String certification;
+
+    @Column(name="occupancy_rate")
+    private Double occupancyRate;
+
+    @Column(name="electricity_kwh")
+    private Double electricityKwh;
+
+    @Column(name="gas_m3")
+    private Double gasM3;
+
+    @Column(name="carpooling_rate")
+    private Double carpoolingRate;
+
     @Column(name="created_at")
     private Instant createdAt;
 
