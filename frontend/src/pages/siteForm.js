@@ -1,114 +1,528 @@
 import { AppShell } from "../components/appShell.js";
+import { sitesService } from "../api.js";
+import { navigate } from "../router.js";
 
-export function SiteFormPage() {
-  const topbarRight = `
-    <div style="margin-left:auto;display:flex;gap:8px;">
-      <button class="btn btn-outline" type="button" onclick="return false;">Annuler</button>
-      <button class="btn btn-outline" type="button" onclick="return false;">💾 Enregistrer le brouillon</button>
-      <button class="btn btn-green" type="button" onclick="return false;">⚡ Calculer l'empreinte carbone</button>
-    </div>
-  `;
+// État global du formulaire
+let formState = {
+  step: 1,
+  data: {
+    // Infos générales
+    siteName: "",
+    location: "",
+    buildingType: "",
+    constructionYear: "",
+    certification: "",
+    
+    // Surface & Occupation
+    surfaceM2: "",
+    employees: "",
+    occupancyRate: "",
+    
+    // Énergie & Parking
+    electricityKwh: "",
+    gasM3: "",
+    parkingSpaces: "",
+    carpoolingRate: "",
+    
+    // Matériaux
+    materials: [
+      { name: "Béton", quantity: "", unit: "tonnes" },
+      { name: "Acier", quantity: "", unit: "tonnes" },
+      { name: "Brique", quantity: "", unit: "m²" },
+      { name: "Isolant", quantity: "", unit: "m²" }
+    ]
+  },
+  errors: {}
+};
 
-  const contentHtml = `
-    <div class="stepper" style="margin-bottom:24px;">
-      <div class="step-item"><div class="step-circle done">✓</div><div class="step-label">Infos générales</div></div>
-      <div class="step-line done"></div>
-      <div class="step-item"><div class="step-circle done">✓</div><div class="step-label">Surface & Occupation</div></div>
-      <div class="step-line done"></div>
-      <div class="step-item"><div class="step-circle active">3</div><div class="step-label active">Énergie & Parking</div></div>
-      <div class="step-line"></div>
-      <div class="step-item"><div class="step-circle todo">4</div><div class="step-label">Matériaux</div></div>
-      <div class="step-line"></div>
-      <div class="step-item"><div class="step-circle todo">5</div><div class="step-label">Récapitulatif</div></div>
-    </div>
+const STEPS = [
+  { id: 1, label: "Infos générales", icon: "🏢" },
+  { id: 2, label: "Surface & Occupation", icon: "📐" },
+  { id: 3, label: "Énergie & Parking", icon: "⚡" },
+  { id: 4, label: "Matériaux", icon: "🏗️" },
+  { id: 5, label: "Récapitulatif", icon: "✓" }
+];
 
+function isPositiveNumber(value) {
+  return value !== "" && !Number.isNaN(Number(value)) && Number(value) > 0;
+}
+
+function isStepComplete(stepId) {
+  const { data } = formState;
+
+  if (stepId === 1) {
+    return Boolean(data.siteName.trim() && data.location.trim());
+  }
+
+  if (stepId === 2) {
+    return isPositiveNumber(data.surfaceM2) && isPositiveNumber(data.employees);
+  }
+
+  if (stepId === 3) {
+    return isPositiveNumber(data.electricityKwh) && isPositiveNumber(data.gasM3);
+  }
+
+  if (stepId === 4) {
+    return data.materials.every((material) => isPositiveNumber(material.quantity));
+  }
+
+  if (stepId === 5) {
+    return [1, 2, 3, 4].every((id) => isStepComplete(id));
+  }
+
+  return false;
+}
+
+function validate() {
+  const errors = {};
+  const { data } = formState;
+
+  if (formState.step >= 1) {
+    if (!data.siteName) errors.siteName = "Nom du site requis";
+    if (!data.location) errors.location = "Localisation requise";
+  }
+
+  if (formState.step >= 2) {
+    if (!data.surfaceM2 || data.surfaceM2 <= 0) errors.surfaceM2 = "Surface requise et > 0";
+    if (!data.employees || data.employees <= 0) errors.employees = "Nombre d'employés requis et > 0";
+  }
+
+  if (formState.step >= 3) {
+    if (!data.electricityKwh) errors.electricityKwh = "Consommation électricité requise";
+    if (!data.gasM3) errors.gasM3 = "Consommation gaz requise";
+  }
+
+  formState.errors = errors;
+  return Object.keys(errors).length === 0;
+}
+
+function nextStep() {
+  if (validate() && formState.step < STEPS.length) {
+    formState.step++;
+    renderForm();
+  }
+}
+
+function prevStep() {
+  if (formState.step > 1) {
+    formState.step--;
+    renderForm();
+  }
+}
+
+function goToStep(stepNum) {
+  formState.step = stepNum;
+  renderForm();
+}
+
+function updateField(fieldName, value) {
+  formState.data[fieldName] = value;
+  formState.errors[fieldName] = null;
+  renderForm();
+}
+
+function updateMaterial(index, field, value) {
+  if (formState.data.materials[index]) {
+    formState.data.materials[index][field] = value;
+  }
+  renderForm();
+}
+
+async function submitForm() {
+  if (!validate()) {
+    alert("Veuillez corriger les erreurs avant de soumettre");
+    return;
+  }
+
+  const btn = document.getElementById("submit-btn");
+  btn.disabled = true;
+  btn.textContent = "Enregistrement...";
+
+  try {
+    const payload = {
+      name: formState.data.siteName,
+      location: formState.data.location,
+      buildingType: formState.data.buildingType,
+      constructionYear: parseInt(formState.data.constructionYear) || null,
+      certification: formState.data.certification,
+      surfaceM2: parseFloat(formState.data.surfaceM2),
+      employees: parseInt(formState.data.employees),
+      occupancyRate: parseFloat(formState.data.occupancyRate) || 0,
+      electricityKwh: parseFloat(formState.data.electricityKwh),
+      gasM3: parseFloat(formState.data.gasM3),
+      parkingSpaces: parseInt(formState.data.parkingSpaces) || 0,
+      carpoolingRate: parseFloat(formState.data.carpoolingRate) || 0,
+      materials: formState.data.materials
+    };
+
+    await sitesService.create(payload);
+    alert("✅ Site créé avec succès!");
+    navigate("/dashboard");
+  } catch (error) {
+    alert("❌ Erreur: " + error.message);
+    btn.disabled = false;
+    btn.textContent = "Créer le site";
+  }
+}
+
+function renderStepper() {
+  return STEPS.map((step, i) => {
+    const isActive = step.id === formState.step;
+    const isDone = isStepComplete(step.id);
+    const isLineDone = isStepComplete(step.id);
+    const doneClass = isDone ? "done" : "";
+    const activeClass = isActive ? "active" : "";
+    const stepCircleContent = isDone ? "✓" : step.id;
+
+    return `
+      <div class="step-item ${activeClass}" style="cursor:pointer;" onclick="window.goToStep(${step.id})">
+        <div class="step-circle ${doneClass}">${stepCircleContent}</div>
+        <div class="step-label ${activeClass}">${step.label}</div>
+      </div>
+      ${i < STEPS.length - 1 ? `<div class="step-line ${isLineDone ? "done" : ""}"></div>` : ""}
+    `;
+  }).join("");
+}
+
+function renderFieldError(fieldName) {
+  const error = formState.errors[fieldName];
+  return error ? `<div class="field-error" style="color:#dc2626;font-size:12px;margin-top:4px;">${error}</div>` : "";
+}
+
+function renderStep1() {
+  const { data } = formState;
+  return `
     <div class="form-section-card">
       <div class="form-section-header">
         <div class="form-section-icon">🏢</div>
         <div><div class="form-section-title">Informations générales</div></div>
-        <span class="badge badge-gray" style="margin-left:auto;">À compléter</span>
       </div>
       <div class="form-section-body">
         <div class="form-row form-row-2">
           <div class="field-group">
             <div class="field-label">Nom du site <span style="color:var(--red)">*</span></div>
-            <input class="field-input" placeholder="Ex: Rennes — Siège social" type="text" />
+            <input class="field-input ${formState.errors.siteName ? "error" : ""}" 
+              placeholder="Ex: Rennes — Siège social" 
+              type="text" 
+              value="${data.siteName}"
+              onchange="window.updateField('siteName', this.value)" />
+            ${renderFieldError("siteName")}
           </div>
           <div class="field-group">
             <div class="field-label">Localisation <span style="color:var(--red)">*</span></div>
-            <input class="field-input" placeholder="Ville, département..." type="text" />
+            <input class="field-input ${formState.errors.location ? "error" : ""}" 
+              placeholder="Ville, département..." 
+              type="text" 
+              value="${data.location}"
+              onchange="window.updateField('location', this.value)" />
+            ${renderFieldError("location")}
           </div>
         </div>
         <div class="form-row form-row-3">
           <div class="field-group">
             <div class="field-label">Type de bâtiment</div>
-            <select class="field-select">
+            <select class="field-select" onchange="window.updateField('buildingType', this.value)">
               <option value="">Sélectionner…</option>
-              <option>Bureau — Tertiaire</option>
-              <option>Entrepôt / Logistique</option>
-              <option>Site industriel</option>
-              <option>Data center</option>
+              <option ${data.buildingType === "Bureau" ? "selected" : ""}>Bureau — Tertiaire</option>
+              <option ${data.buildingType === "Entrepot" ? "selected" : ""}>Entrepôt / Logistique</option>
+              <option ${data.buildingType === "Industriel" ? "selected" : ""}>Site industriel</option>
+              <option ${data.buildingType === "DataCenter" ? "selected" : ""}>Data center</option>
             </select>
           </div>
           <div class="field-group">
             <div class="field-label">Année de construction</div>
-            <input class="field-input" placeholder="AAAA" inputmode="numeric" />
+            <input class="field-input" 
+              placeholder="AAAA" 
+              type="number" 
+              value="${data.constructionYear}"
+              onchange="window.updateField('constructionYear', this.value)" />
           </div>
           <div class="field-group">
             <div class="field-label">Certification</div>
-            <select class="field-select">
+            <select class="field-select" onchange="window.updateField('certification', this.value)">
               <option value="">Sélectionner…</option>
-              <option>HQE Exploitation</option>
-              <option>BREEAM</option>
-              <option>LEED</option>
-              <option>Aucune</option>
+              <option ${data.certification === "HQE" ? "selected" : ""}>HQE Exploitation</option>
+              <option ${data.certification === "BREEAM" ? "selected" : ""}>BREEAM</option>
+              <option ${data.certification === "LEED" ? "selected" : ""}>LEED</option>
+              <option ${data.certification === "Aucune" ? "selected" : ""}>Aucune</option>
             </select>
           </div>
         </div>
       </div>
     </div>
+  `;
+}
 
+function renderStep2() {
+  const { data } = formState;
+  return `
     <div class="form-section-card">
       <div class="form-section-header">
         <div class="form-section-icon">📐</div>
         <div><div class="form-section-title">Surface & Occupation</div></div>
-        <span class="badge badge-gray" style="margin-left:auto;">À compléter</span>
       </div>
       <div class="form-section-body">
         <div class="form-row form-row-3">
           <div class="field-group">
             <div class="field-label">Surface totale (SDP) <span style="color:var(--red)">*</span></div>
             <div class="field-input-group">
-              <input type="number" placeholder="0" />
+              <input type="number" 
+                placeholder="0" 
+                value="${data.surfaceM2}"
+                onchange="window.updateField('surfaceM2', this.value)" />
               <div class="field-unit">m²</div>
             </div>
+            ${renderFieldError("surfaceM2")}
           </div>
           <div class="field-group">
             <div class="field-label">Nombre d'employés <span style="color:var(--red)">*</span></div>
             <div class="field-input-group">
-              <input type="number" placeholder="0" />
+              <input type="number" 
+                placeholder="0" 
+                value="${data.employees}"
+                onchange="window.updateField('employees', this.value)" />
               <div class="field-unit">ETP</div>
             </div>
+            ${renderFieldError("employees")}
           </div>
           <div class="field-group">
             <div class="field-label">Taux d'occupation</div>
             <div class="field-input-group">
-              <input type="number" placeholder="0" />
+              <input type="number" 
+                placeholder="0" 
+                min="0" 
+                max="100" 
+                value="${data.occupancyRate}"
+                onchange="window.updateField('occupancyRate', this.value)" />
               <div class="field-unit">%</div>
             </div>
           </div>
         </div>
-        <div class="field-hint">Les valeurs seront validées et calculées via le backend (aucune donnée factice).</div>
+        <div class="field-hint">Les valeurs seront validées et calculées via le backend.</div>
+      </div>
+    </div>
+  `;
+}
+
+function renderStep3() {
+  const { data } = formState;
+  return `
+    <div class="form-section-card">
+      <div class="form-section-header">
+        <div class="form-section-icon">⚡</div>
+        <div><div class="form-section-title">Énergie & Parking</div></div>
+      </div>
+      <div class="form-section-body">
+        <div class="form-row form-row-2">
+          <div class="field-group">
+            <div class="field-label">Consommation électricité annuelle <span style="color:var(--red)">*</span></div>
+            <div class="field-input-group">
+              <input type="number" 
+                placeholder="0" 
+                value="${data.electricityKwh}"
+                onchange="window.updateField('electricityKwh', this.value)" />
+              <div class="field-unit">kWh</div>
+            </div>
+            ${renderFieldError("electricityKwh")}
+          </div>
+          <div class="field-group">
+            <div class="field-label">Consommation gaz annuelle <span style="color:var(--red)">*</span></div>
+            <div class="field-input-group">
+              <input type="number" 
+                placeholder="0" 
+                value="${data.gasM3}"
+                onchange="window.updateField('gasM3', this.value)" />
+              <div class="field-unit">m³</div>
+            </div>
+            ${renderFieldError("gasM3")}
+          </div>
+        </div>
+        <div class="form-row form-row-2">
+          <div class="field-group">
+            <div class="field-label">Nombre de places de parking</div>
+            <div class="field-input-group">
+              <input type="number" 
+                placeholder="0" 
+                value="${data.parkingSpaces}"
+                onchange="window.updateField('parkingSpaces', this.value)" />
+              <div class="field-unit">places</div>
+            </div>
+          </div>
+          <div class="field-group">
+            <div class="field-label">Taux de covoiturage</div>
+            <div class="field-input-group">
+              <input type="number" 
+                placeholder="0" 
+                min="0" 
+                max="100" 
+                value="${data.carpoolingRate}"
+                onchange="window.updateField('carpoolingRate', this.value)" />
+              <div class="field-unit">%</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function renderStep4() {
+  const { data } = formState;
+  return `
+    <div class="form-section-card">
+      <div class="form-section-header">
+        <div class="form-section-icon">🏗️</div>
+        <div><div class="form-section-title">Matériaux de construction</div></div>
+      </div>
+      <div class="form-section-body">
+        ${data.materials.map((mat, idx) => `
+          <div class="form-row form-row-2" style="margin-bottom:12px;">
+            <div class="field-group">
+              <div class="field-label">${mat.name}</div>
+              <input type="text" 
+                class="field-input" 
+                placeholder="Quantité" 
+                value="${mat.quantity}"
+                onchange="window.updateMaterial(${idx}, 'quantity', this.value)" />
+            </div>
+            <div class="field-group">
+              <div class="field-label">Unité</div>
+              <select class="field-select" onchange="window.updateMaterial(${idx}, 'unit', this.value)">
+                <option ${mat.unit === "tonnes" ? "selected" : ""}>tonnes</option>
+                <option ${mat.unit === "m²" ? "selected" : ""}>m²</option>
+                <option ${mat.unit === "ml" ? "selected" : ""}>ml</option>
+              </select>
+            </div>
+          </div>
+        `).join("")}
+        <div class="field-hint">Saisissez les quantités estimées pour chaque type de matériau.</div>
+      </div>
+    </div>
+  `;
+}
+
+function renderStep5() {
+  const { data } = formState;
+  const co2Total = (
+    parseFloat(data.electricityKwh || 0) * 0.05 + 
+    parseFloat(data.gasM3 || 0) * 2.0
+  ).toFixed(2);
+
+  return `
+    <div style="display:flex;flex-direction:column;gap:16px;">
+      <div class="card" style="background:linear-gradient(135deg, #10b981 0%, #059669 100%);color:white;padding:24px;">
+        <div style="font-size:14px;margin-bottom:8px;opacity:0.9;">Empreinte carbone estimée</div>
+        <div style="font-size:42px;font-weight:700;">${co2Total}</div>
+        <div style="font-size:14px;">tCO₂e</div>
+      </div>
+
+      <div class="form-section-card">
+        <div class="form-section-header">
+          <div class="form-section-icon">📋</div>
+          <div><div class="form-section-title">Récapitulatif des données</div></div>
+        </div>
+        <div class="form-section-body">
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+            ${[
+              { label: "Site", value: data.siteName },
+              { label: "Localisation", value: data.location },
+              { label: "Type", value: data.buildingType || "—" },
+              { label: "Surface", value: data.surfaceM2 ? data.surfaceM2 + " m²" : "—" },
+              { label: "Employés", value: data.employees ? data.employees + " ETP" : "—" },
+              { label: "Électricité", value: data.electricityKwh ? data.electricityKwh + " kWh" : "—" },
+              { label: "Gaz", value: data.gasM3 ? data.gasM3 + " m³" : "—" },
+              { label: "Parking", value: data.parkingSpaces ? data.parkingSpaces + " places" : "—" }
+            ].map(item => `
+              <div>
+                <div style="font-size:12px;color:#666;margin-bottom:4px;">${item.label}</div>
+                <div style="font-size:14px;font-weight:500;">${item.value}</div>
+              </div>
+            `).join("")}
+          </div>
+        </div>
+      </div>
+
+      <div class="form-section-card">
+        <div class="form-section-header">
+          <div class="form-section-icon">✅</div>
+          <div><div class="form-section-title">Prêt à créer le site?</div></div>
+        </div>
+        <div class="form-section-body">
+          <p style="color:#666;margin-bottom:16px;">
+            Toutes les informations sont validées et seront envoyées au backend pour calcul approfondi et stockage.
+          </p>
+          <button id="submit-btn" class="btn btn-green" onclick="window.submitForm()" style="width:100%;cursor:pointer;border:none;">
+            ✓ Créer le site
+          </button>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function renderFormContent() {
+  const stepRenderers = {
+    1: renderStep1,
+    2: renderStep2,
+    3: renderStep3,
+    4: renderStep4,
+    5: renderStep5
+  };
+
+  return stepRenderers[formState.step]();
+}
+
+function renderForm() {
+  const currentStep = formState.step;
+  const totalSteps = STEPS.length;
+
+  const topbarRight = `
+    <div style="margin-left:auto;display:flex;gap:8px;">
+      <button class="btn btn-outline" style="cursor:pointer;border:none;" type="button" onclick="window.navigate('/dashboard')">Annuler</button>
+      ${currentStep > 1 ? `<button class="btn btn-outline" style="cursor:pointer;border:none;" onclick="window.prevStep()">← Précédent</button>` : ""}
+      ${currentStep < totalSteps ? `<button class="btn btn-green" style="cursor:pointer;border:none;" onclick="window.nextStep()">Suivant →</button>` : ""}
+    </div>
+  `;
+
+  const contentHtml = `
+    <div class="stepper" style="margin-bottom:24px;">
+      ${renderStepper()}
+    </div>
+    <div style="min-height:400px;">
+      ${renderFormContent()}
+    </div>
+    <div style="display:flex;justify-content:space-between;margin-top:24px;">
+      <div style="color:#999;font-size:13px;">Étape ${currentStep} sur ${totalSteps}</div>
+      <div style="display:flex;gap:8px;">
+        ${currentStep > 1 ? `<button class="btn btn-outline" style="cursor:pointer;border:none;" onclick="window.prevStep()">← Précédent</button>` : ""}
+        ${currentStep < totalSteps ? `<button class="btn btn-green" style="cursor:pointer;border:none;" onclick="window.nextStep()">Suivant →</button>` : ""}
       </div>
     </div>
   `;
 
-  return AppShell({
+  const appShellHtml = AppShell({
     activePath: "/sites/nouveau",
     title: "Ajouter / Modifier un site",
-    breadcrumb: `Mes sites › <span>Nouveau site</span>`,
+    breadcrumb: `Mes sites › <span>${STEPS[currentStep - 1].label}</span>`,
     topbarRight,
     contentHtml,
   });
+
+  const root = document.getElementById("app");
+  root.innerHTML = appShellHtml;
+
+  // Attacher les fonctions globales
+  window.updateField = updateField;
+  window.updateMaterial = updateMaterial;
+  window.nextStep = nextStep;
+  window.prevStep = prevStep;
+  window.goToStep = goToStep;
+  window.submitForm = submitForm;
+  window.navigate = navigate;
+}
+
+export function SiteFormPage() {
+  setTimeout(() => renderForm(), 0);
+  return `<div id="form-placeholder"></div>`;
 }
 

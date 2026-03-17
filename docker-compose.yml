@@ -26,6 +26,8 @@ services:
     restart: unless-stopped
     ports:
       - "3000:80"
+    volumes:
+      - ./frontend:/usr/share/nginx/html
 
 volumes:
   postgres_data:
