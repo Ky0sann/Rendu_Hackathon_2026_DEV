@@ -24,28 +24,19 @@ FROM seq
 -- MATERIALS (1 -> 20)
 --------------------------------------------------
 
-INSERT INTO materials (id, name, units, created_at, updated_at) VALUES
-                                                                    (1,'Béton','kg',NOW(),NOW()),
-                                                                    (2,'Acier','kg',NOW(),NOW()),
-                                                                    (3,'Verre','m²',NOW(),NOW()),
-                                                                    (4,'Bois','kg',NOW(),NOW()),
-                                                                    (5,'Aluminium','kg',NOW(),NOW()),
-                                                                    (6,'Plastique','kg',NOW(),NOW()),
-                                                                    (7,'Cuivre','kg',NOW(),NOW()),
-                                                                    (8,'Brique','unité',NOW(),NOW()),
-                                                                    (9,'Ciment','kg',NOW(),NOW()),
-                                                                    (10,'Isolation','m²',NOW(),NOW()),
-                                                                    (11,'Pierre','kg',NOW(),NOW()),
-                                                                    (12,'Céramique','m²',NOW(),NOW()),
-                                                                    (13,'Gypse','kg',NOW(),NOW()),
-                                                                    (14,'Sable','kg',NOW(),NOW()),
-                                                                    (15,'Gravier','kg',NOW(),NOW()),
-                                                                    (16,'PVC','kg',NOW(),NOW()),
-                                                                    (17,'Fibre de verre','m²',NOW(),NOW()),
-                                                                    (18,'Fibre de carbone','kg',NOW(),NOW()),
-                                                                    (19,'Caoutchouc','kg',NOW(),NOW()),
-                                                                    (20,'Peinture','L',NOW(),NOW())
-    ON CONFLICT (id) DO NOTHING;
+INSERT INTO materials (id, name, units, carbon_cost_kgco2e_m2, created_at, updated_at) VALUES
+                                                                                           (1,'Mur béton blocs','m2',18.37,NOW(),NOW()),
+                                                                                           (2,'Monomur terre cuite','m2',54.01,NOW(),NOW()),
+                                                                                           (3,'Carreaux de plâtre','m2',16.39,NOW(),NOW()),
+                                                                                           (4,'Bardage acier simple peau','m2',8.51,NOW(),NOW()),
+                                                                                           (5,'Tuile béton','m2',10.49,NOW(),NOW()),
+                                                                                           (6,'Doublage isolant thermique','m2',6.01,NOW(),NOW()),
+                                                                                           (7,'Revêtement sol PVC','m2',6.60,NOW(),NOW()),
+                                                                                           (8,'Panneau plafond suspendu','m2',4.29,NOW(),NOW()),
+                                                                                           (9,'Isolation laine minérale','m2',4.68,NOW(),NOW()),
+                                                                                           (10,'Menuiserie bois','m2',18.00,NOW(),NOW())    ON CONFLICT (id) DO UPDATE
+SET carbon_cost_kgco2e_m2 = EXCLUDED.carbon_cost_kgco2e_m2,
+    updated_at = NOW();
 
 --------------------------------------------------
 -- SITES (1 -> 100)

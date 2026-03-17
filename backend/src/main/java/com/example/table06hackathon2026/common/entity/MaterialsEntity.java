@@ -5,6 +5,7 @@ import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.math.BigDecimal;
 import java.time.Instant;
 
 @Entity
@@ -30,6 +31,9 @@ public class MaterialsEntity {
 
     @Column(name="updated_at")
     private Instant updatedAt;
+
+    @Column(name="carbon_cost_kgco2e_m2", precision = 10, scale = 2)
+    private BigDecimal carbonCostKgco2eM2;
 
     @PrePersist
     protected void onCreate() {
