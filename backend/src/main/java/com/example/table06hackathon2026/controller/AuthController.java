@@ -5,8 +5,10 @@ import com.example.table06hackathon2026.common.dto.user.AuthResponse;
 import com.example.table06hackathon2026.service.UserService;
 import jakarta.servlet.http.HttpServletResponse;
 import io.swagger.v3.oas.annotations.Operation;
+import org.springframework.web.bind.annotation.RequestBody;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -31,7 +33,8 @@ public class AuthController {
                     @ApiResponse(responseCode = "400", description = "Requête invalide")
             }
     )
-    public ResponseEntity<AuthResponse> signup(@RequestBody AuthRequest request, HttpServletResponse response) {
+    public ResponseEntity<AuthResponse> signup(@Valid @RequestBody AuthRequest request, HttpServletResponse response) {
+        System.out.println(request);
         return ResponseEntity.ok(userService.signup(request, response));
     }
 

@@ -21,6 +21,10 @@ public class UserServiceImpl implements UserService {
 
     @Override
     public AuthResponse signup(AuthRequest request, HttpServletResponse response) {
+        if (request.email() == null || request.email().isBlank()) {
+            throw new RuntimeException("Email is required");
+        }
+
         if (userRepository.findByEmail(request.email()).isPresent()) {
             throw new RuntimeException("Email already exists");
         }
@@ -31,9 +35,9 @@ public class UserServiceImpl implements UserService {
 
         userRepository.save(user);
 
-        String token = jwtUtil.generateToken(user.getEmail());
+        String token = jwtUtil.generateToken(user.getId().toString());
 
-        JwtUtil.attachTokenCookie(response, token, false); // false = dev
+        JwtUtil.attachTokenCookie(response, token, false);
 
         return new AuthResponse(token);
     }
@@ -47,7 +51,7 @@ public class UserServiceImpl implements UserService {
             throw new RuntimeException("Invalid credentials");
         }
 
-        String token = jwtUtil.generateToken(user.getEmail());
+        String token = jwtUtil.generateToken(user.getId().toString());
 
         JwtUtil.attachTokenCookie(response, token, false);
 
