@@ -70,10 +70,27 @@ export const sitesService = {
     list() {
         return request("/sites");
     },
+
+    getById(id) {
+        return request(`/sites/${id}`);
+    },
+
+    update(id, sitePayload) {
+        return request(`/sites/${id}`, {
+            method: "PUT",
+            body: JSON.stringify(sitePayload),
+        });
+    },
 };
 
 export const materialsService = {
     list() {
         return request("/materials");
+    },
+};
+
+export const historyService = {
+    listForSite(siteId) {
+        return request(`/sites/${siteId}/history`);
     },
 };

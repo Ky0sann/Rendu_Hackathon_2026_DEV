@@ -19,6 +19,8 @@ public class GlobalExceptionHandler {
             status = HttpStatus.BAD_REQUEST;
         } else if ("Invalid credentials".equals(message)) {
             status = HttpStatus.UNAUTHORIZED;
+        } else if ("Forbidden".equals(message)) {
+            status = HttpStatus.FORBIDDEN;
         }
 
         return ResponseEntity.status(status).body(Map.of("message", message));

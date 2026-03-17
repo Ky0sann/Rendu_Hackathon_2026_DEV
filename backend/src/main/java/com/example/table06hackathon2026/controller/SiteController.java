@@ -2,6 +2,7 @@ package com.example.table06hackathon2026.controller;
 
 import com.example.table06hackathon2026.common.dto.site.SiteRequest;
 import com.example.table06hackathon2026.common.dto.site.SiteResponse;
+import com.example.table06hackathon2026.common.dto.history.SiteHistoryPointResponse;
 import com.example.table06hackathon2026.service.SiteService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -36,6 +37,22 @@ public class SiteController {
         return siteService.createSite(request, userId);
     }
 
+    @PutMapping("/{id}")
+    @Operation(
+            summary = "Modification d'un site",
+            description = "Met à jour un site existant et historise la modification",
+            responses = {
+                    @ApiResponse(responseCode = "200", description = "Site modifié"),
+                    @ApiResponse(responseCode = "401", description = "Non autorisé"),
+                    @ApiResponse(responseCode = "403", description = "Interdit"),
+                    @ApiResponse(responseCode = "404", description = "Site non trouvé")
+            }
+    )
+    public SiteResponse updateSite(@PathVariable Long id, @RequestBody SiteRequest request, Authentication auth) {
+        Long userId = Long.parseLong((String) Objects.requireNonNull(auth.getPrincipal()));
+        return siteService.updateSite(id, request, userId);
+    }
+
     @GetMapping
     @Operation(
             summary = "Récupération de tous les sites",
@@ -47,7 +64,8 @@ public class SiteController {
             }
     )
     public List<SiteResponse> getAllSites(Authentication auth) {
-        return siteService.getAllSites();
+        Long userId = Long.parseLong((String) Objects.requireNonNull(auth.getPrincipal()));
+        return siteService.getAllSites(userId);
     }
 
     @GetMapping("/{id}")
@@ -62,5 +80,21 @@ public class SiteController {
     public SiteResponse getSiteById(@PathVariable Long id, Authentication auth) {
         Long userId = Long.parseLong((String) auth.getPrincipal());
         return siteService.getSiteById(id, userId);
+    }
+
+    @GetMapping("/{id}/history")
+    @Operation(
+            summary = "Historique d'un site",
+            description = "Retourne les snapshots d'un site (dates de modification) avec matériaux et CO₂ calculé",
+            responses = {
+                    @ApiResponse(responseCode = "200", description = "Historique récupéré"),
+                    @ApiResponse(responseCode = "401", description = "Non autorisé"),
+                    @ApiResponse(responseCode = "403", description = "Interdit"),
+                    @ApiResponse(responseCode = "404", description = "Site non trouvé")
+            }
+    )
+    public List<SiteHistoryPointResponse> getSiteHistory(@PathVariable Long id, Authentication auth) {
+        Long userId = Long.parseLong((String) Objects.requireNonNull(auth.getPrincipal()));
+        return siteService.getSiteHistory(id, userId);
     }
 }

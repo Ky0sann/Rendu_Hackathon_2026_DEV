@@ -1,6 +1,8 @@
-import { href } from "../router.js";
+import { href, navigate } from "../router.js";
+import { login } from "../api.js";
 
 export function LoginPage() {
+  setTimeout(() => attachLoginHandlers(), 0);
   return `
   <div class="login">
     <div class="login-left">
@@ -66,5 +68,28 @@ export function LoginPage() {
     </div>
   </div>
   `;
+}
+
+function attachLoginHandlers() {
+  const btn = document.getElementById("login-submit");
+  if (!btn) return;
+
+  btn.onclick = async () => {
+    const email = document.getElementById("login-email")?.value || "";
+    const password = document.getElementById("login-password")?.value || "";
+    btn.disabled = true;
+    btn.textContent = "Connexion…";
+
+    try {
+      const res = await login(email.trim(), password);
+      if (res?.token) localStorage.setItem("token", res.token);
+      localStorage.setItem("userEmail", email.trim());
+      navigate("/dashboard");
+    } catch (e) {
+      alert("❌ " + (e?.message || "Login failed"));
+      btn.disabled = false;
+      btn.textContent = "Se connecter";
+    }
+  };
 }
 
