@@ -10,4 +10,6 @@ public interface SiteService {
     SiteResponse createSite(SiteRequest request, Long userId);
 
     List<SiteResponse> getAllSites();
+
+    SiteResponse getSiteById(Long id, Long userId);
 }
