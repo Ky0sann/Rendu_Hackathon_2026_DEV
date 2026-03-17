@@ -14,7 +14,7 @@ export function SignupPage() {
           </svg>
         </div>
         <div>
-          <div class="login-logo-text">CarbonTrack</div>
+          <div class="login-logo-text">KODA</div>
           <div class="login-logo-sub">Plateforme ESG</div>
         </div>
       </div>
@@ -25,7 +25,7 @@ export function SignupPage() {
     <div class="login-right">
       <div class="login-form-box">
         <div class="login-title">Inscription</div>
-        <div class="login-subtitle">Créez votre accès CarbonTrack</div>
+        <div class="login-subtitle">Créez votre accès KODA</div>
 
         <div class="form-group">
           <label class="form-label" for="signup-email">Email</label>

@@ -1,7 +1,7 @@
 import { AppShell } from "../components/appShell.js";
-import { sitesService } from "../api.js";
+import { materialsService, sitesService } from "../api.js";
+import { navigate } from "../router.js";
 
-const CONSTRUCTION_FACTOR = 0.12;
 const ELECTRICITY_FACTOR = 0.00005;
 const GAS_FACTOR = 0.002;
 
@@ -9,6 +9,8 @@ const compareState = {
   loading: true,
   error: "",
   sites: [],
+  materials: [],
+  materialCostById: new Map(),
   selected: [null, null, null], // siteIds
 };
 
@@ -23,7 +25,14 @@ async function loadCompare() {
   rerender();
 
   try {
-    compareState.sites = (await sitesService.list()) || [];
+    const [sites, materials] = await Promise.all([sitesService.list(), materialsService.list()]);
+    compareState.sites = sites || [];
+    compareState.materials = materials || [];
+    compareState.materialCostById = new Map(
+      (compareState.materials || [])
+        .map((m) => [Number(m.id), Number(m.carbonCostKgco2eM2 ?? 0)])
+        .filter(([id]) => Number.isFinite(id))
+    );
     compareState.loading = false;
     compareState.error = "";
 
@@ -36,6 +45,8 @@ async function loadCompare() {
     compareState.loading = false;
     compareState.error = e?.message || "Impossible de charger les sites";
     compareState.sites = [];
+    compareState.materials = [];
+    compareState.materialCostById = new Map();
   }
   rerender();
 }
@@ -47,13 +58,18 @@ function rerender() {
 
   window.compareSelectSite = selectSite;
   window.compareClearSlot = clearSlot;
+  window.compareAddSite = addSite;
+  window.compareExportPdf = exportPdf;
 }
 
 function renderShell() {
   const topbarRight = `
-    <div style="margin-left:auto;display:flex;gap:8px;"></div>`;
+    <div style="margin-left:auto;display:flex;gap:8px;">
+      <button class="btn btn-outline btn-sm" type="button" onclick="window.compareAddSite()" ${compareState.loading ? "disabled" : ""}>+ Ajouter un site</button>
+      <button class="btn btn-green btn-sm" type="button" onclick="window.compareExportPdf()" ${compareState.loading ? "disabled" : ""}>Exporter la comparaison</button>
+    </div>`;
 
-  const prepared = (compareState.sites || []).map(enrichSiteMetrics);
+  const prepared = (compareState.sites || []).map((s) => enrichSiteMetrics(s, compareState.materialCostById));
   const selectedSites = compareState.selected
     .map((id) => prepared.find((s) => s.id === id) || null)
     .filter(Boolean);
@@ -186,13 +202,22 @@ function clearSlot(slotIndex) {
   rerender();
 }
 
-function enrichSiteMetrics(site) {
+function enrichSiteMetrics(site, materialCostById) {
   const surface = Number(site.surface || 0);
   const employees = Number(site.employeeCount || 0);
   const electricity = Number(site.electricityKwh ?? site.energyConsumption ?? 0);
   const gas = Number(site.gasM3 || 0);
 
-  const construction = Math.max(surface * CONSTRUCTION_FACTOR, 0);
+  const materialsKgCo2 = (site.materials || []).reduce((acc, m) => {
+    const id = Number(m.materialId);
+    const qty = Number(m.quantity || 0);
+    const factor = Number(materialCostById?.get(id) ?? 0); // kgCO2e/m2 (colonne materials)
+    if (!Number.isFinite(id) || !Number.isFinite(qty) || !Number.isFinite(factor)) return acc;
+    return acc + qty * factor;
+  }, 0);
+
+  // Conversion kg -> t pour les KPI
+  const construction = Math.max(materialsKgCo2 / 1000, 0);
   const operation = Math.max(electricity * ELECTRICITY_FACTOR + gas * GAS_FACTOR, 0);
   const totalCo2 = construction + operation;
   const co2PerM2 = surface > 0 ? totalCo2 / surface : 0;
@@ -449,6 +474,112 @@ function shortName(name) {
   const n = String(name || "").trim();
   if (!n) return "—";
   return n.length > 14 ? `${n.slice(0, 12)}…` : n;
+}
+
+function addSite() {
+  navigate("/sites/nouveau");
+}
+
+function exportPdf() {
+  const prepared = (compareState.sites || []).map((s) => enrichSiteMetrics(s, compareState.materialCostById));
+  const selectedSites = compareState.selected
+    .map((id) => prepared.find((s) => s.id === id) || null)
+    .filter(Boolean);
+
+  if (selectedSites.length < 2) {
+    alert("Sélectionne au moins 2 sites pour exporter la comparaison.");
+    return;
+  }
+
+  const analysis = computeComparison(selectedSites);
+  const palette = getComparisonPalette(analysis.sites);
+  const html = buildPdfHtml(analysis, palette);
+
+  const w = window.open("", "_blank", "noopener,noreferrer,width=1100,height=900");
+  if (!w) {
+    alert("Impossible d'ouvrir la fenêtre d'export (popup bloquée).");
+    return;
+  }
+
+  w.document.open();
+  w.document.write(html);
+  w.document.close();
+  w.focus();
+
+  setTimeout(() => w.print(), 250);
+}
+
+function buildPdfHtml(analysis, palette) {
+  const now = new Date();
+  const dateLabel = now.toLocaleString("fr-FR", { dateStyle: "medium", timeStyle: "short" });
+  const cards = analysis.sites.slice(0, 3).map((site, idx) => slotCardPdf(idx, site, palette)).join("");
+
+  return `<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Export comparaison — CarbonTrack</title>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="/src/styles/app.css" />
+    <style>
+      body { background: #ffffff; }
+      .export-wrap { padding: 20px; }
+      .export-head { display:flex; align-items:baseline; justify-content:space-between; margin-bottom: 12px; }
+      .export-title { font-size: 18px; font-weight: 800; color: var(--text-primary); }
+      .export-meta { font-size: 12px; color: var(--text-muted); font-weight: 600; }
+      .comp-selector { display:none !important; }
+      @media print {
+        body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+        .export-wrap { padding: 0; }
+        .card { break-inside: avoid; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="export-wrap">
+      <div class="export-head">
+        <div class="export-title">Comparaison multi-sites</div>
+        <div class="export-meta">${escapeHtml(dateLabel)}</div>
+      </div>
+      <div class="comp-header">
+        ${cards}
+      </div>
+      <div class="compare-panels">
+        ${renderTotalBarsPanel(analysis, palette, false)}
+        ${renderRatioBarsPanel(analysis, palette, false)}
+      </div>
+      ${renderDetailedTable(analysis, palette, false)}
+    </div>
+  </body>
+</html>`;
+}
+
+function slotCardPdf(slotIndex, site, palette) {
+  if (!site) return "";
+  const badge = palette.badgesById.get(site.id);
+  const accentClass = palette.accentClassById.get(site.id) || "comp-accent-neutral";
+  const metaLine = `${formatNumber(site.surface, 0)} m² · ${formatNumber(site.employees, 0)} emp.`;
+  const co2PerM2Kg = site.surface > 0 ? (site.totalCo2 * 1000) / site.surface : 0;
+  const delta = palette.deltaById.get(site.id);
+
+  return `
+    <div class="comp-site-card ${accentClass}">
+      <div class="comp-site-top">
+        <div>
+          <div class="comp-site-name">${escapeHtml(site.name || `Site ${slotIndex + 1}`)}</div>
+          <div class="comp-site-sub">${escapeHtml(metaLine)}</div>
+        </div>
+        ${badge ? `<span class="comp-badge ${badge.variant}">${escapeHtml(badge.label)}</span>` : ""}
+      </div>
+      <div class="comp-metrics">
+        ${metricRow("CO₂ total", `${formatNumber(site.totalCo2, 0)} t`)}
+        ${metricRow("CO₂ / m²", `${formatNumber(co2PerM2Kg, 1)} kg`)}
+        ${metricRow("CO₂ / employé", `${formatNumber(site.co2PerEmployee, 2)} t`)}
+        ${metricRow("Écart vs moyenne", delta ? delta : "—")}
+      </div>
+    </div>
+  `;
 }
 
 function formatNumber(value, precision = 2) {

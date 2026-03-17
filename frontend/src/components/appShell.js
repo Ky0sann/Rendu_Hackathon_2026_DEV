@@ -18,7 +18,7 @@ export function AppShell({ activePath, title, breadcrumb, topbarRight, contentHt
           </svg>
         </div>
         <div>
-          <div class="logo-text">CarbonTrack</div>
+          <div class="logo-text">KODA</div>
           <div class="logo-badge">BETA</div>
         </div>
       </div>

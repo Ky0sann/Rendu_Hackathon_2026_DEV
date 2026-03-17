@@ -1,7 +1,6 @@
 import { AppShell } from "../components/appShell.js";
-import { sitesService } from "../api.js";
+import { materialsService, sitesService } from "../api.js";
 
-const CONSTRUCTION_FACTOR = 0.12;
 const ELECTRICITY_FACTOR = 0.00005;
 const GAS_FACTOR = 0.002;
 
@@ -32,6 +31,8 @@ const dashboardState = {
   loading: true,
   error: "",
   allSites: [],
+  materials: [],
+  materialCostById: new Map(),
   searchTerm: "",
   selectedSiteId: null,
 };
@@ -47,7 +48,14 @@ async function loadDashboard() {
   rerenderDashboard();
 
   try {
-    dashboardState.allSites = await sitesService.list();
+    const [sites, materials] = await Promise.all([sitesService.list(), materialsService.list()]);
+    dashboardState.allSites = sites || [];
+    dashboardState.materials = materials || [];
+    dashboardState.materialCostById = new Map(
+      (dashboardState.materials || [])
+        .map((m) => [Number(m.id), Number(m.carbonCostKgco2eM2 ?? 0)])
+        .filter(([id]) => Number.isFinite(id))
+    );
     dashboardState.loading = false;
     dashboardState.error = "";
     rerenderDashboard();
@@ -55,6 +63,8 @@ async function loadDashboard() {
     dashboardState.loading = false;
     dashboardState.error = error?.message || "Impossible de charger le dashboard";
     dashboardState.allSites = [];
+    dashboardState.materials = [];
+    dashboardState.materialCostById = new Map();
     rerenderDashboard();
   }
 }
@@ -76,7 +86,7 @@ function rerenderDashboard(options = {}) {
 }
 
 function renderShell() {
-  const preparedAll = (dashboardState.allSites || []).map(enrichSiteMetrics);
+  const preparedAll = (dashboardState.allSites || []).map((s) => enrichSiteMetrics(s, dashboardState.materialCostById));
   const prepared = getFilteredSites(preparedAll);
   const stats = computeGlobalStats(prepared);
   const suggestions = getSiteSuggestions(dashboardState.allSites, dashboardState.searchTerm);
@@ -203,12 +213,19 @@ function getFilteredSites(preparedAll) {
   });
 }
 
-function enrichSiteMetrics(site) {
+function enrichSiteMetrics(site, materialCostById) {
   const surface = Number(site.surface || 0);
   const employees = Number(site.employeeCount || 0);
   const electricity = Number(site.electricityKwh ?? site.energyConsumption ?? 0);
   const gas = Number(site.gasM3 || 0);
-  const construction = Math.max(surface * CONSTRUCTION_FACTOR, 0);
+  const materialsKgCo2 = (site.materials || []).reduce((acc, m) => {
+    const id = Number(m.materialId);
+    const qty = Number(m.quantity || 0);
+    const factor = Number(materialCostById?.get(id) ?? 0);
+    if (!Number.isFinite(id) || !Number.isFinite(qty) || !Number.isFinite(factor)) return acc;
+    return acc + qty * factor;
+  }, 0);
+  const construction = Math.max(materialsKgCo2 / 1000, 0);
   const operation = Math.max(electricity * ELECTRICITY_FACTOR + gas * GAS_FACTOR, 0);
   const totalCo2 = construction + operation;
   const co2PerM2 = surface > 0 ? totalCo2 / surface : 0;
