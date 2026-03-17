@@ -110,4 +110,37 @@ public class SiteServiceImpl implements SiteService {
                 materials
         );
     }
+
+    @Override
+    public SiteResponse getSiteById(Long id, Long userId) {
+
+        SiteEntity site = siteRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Site not found"));
+
+        List<MaterialQuantity> materials = siteMaterialsRepository.findBySiteId(site.getId())
+                .stream()
+                .map(sm -> new MaterialQuantity(
+                        sm.getMaterials().getId(),
+                        sm.getQuantity()
+                ))
+                .toList();
+
+        return new SiteResponse(
+                site.getId(),
+                site.getName(),
+                site.getLocation(),
+                site.getBuildingType(),
+                site.getConstructionYear(),
+                site.getCertification(),
+                site.getSurface(),
+                site.getParkingPlace(),
+                site.getEmployeeCount(),
+                site.getElectricityKwh(),
+                site.getGasM3(),
+                site.getOccupancyRate(),
+                site.getCarpoolingRate(),
+                materials
+        );
+    }
+
 }
