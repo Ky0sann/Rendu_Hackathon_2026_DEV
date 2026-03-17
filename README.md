@@ -1,4 +1,4 @@
-# Hacktathon
+# Hackathon
 
 
 
