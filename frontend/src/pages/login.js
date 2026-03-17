@@ -1,6 +1,8 @@
-import { href } from "../router.js";
+import { href, navigate } from "../router.js";
+import { login } from "../api.js";
 
 export function LoginPage() {
+  setTimeout(() => attachLoginHandlers(), 0);
   return `
   <div class="login">
     <div class="login-left">
@@ -14,15 +16,12 @@ export function LoginPage() {
           </svg>
         </div>
         <div>
-          <div class="login-logo-text">CarbonTrack</div>
+          <div class="login-logo-text">KODA</div>
           <div class="login-logo-sub">Plateforme ESG</div>
         </div>
       </div>
 
       <div class="login-tagline">Suivez et réduisez votre <span>empreinte</span> carbone.</div>
-      <div class="login-desc">
-        Interface prête à brancher sur l'API existante. Cette intégration n'embarque aucune donnée factice : l'affichage sera alimenté par le backend.
-      </div>
 
       <div class="login-stats" aria-hidden="true">
         <div class="login-stat">
@@ -39,7 +38,7 @@ export function LoginPage() {
     <div class="login-right">
       <div class="login-form-box">
         <div class="login-title">Connexion</div>
-        <div class="login-subtitle">Accédez à votre espace CarbonTrack</div>
+        <div class="login-subtitle">Accédez à votre espace KODA</div>
 
         <div class="form-group">
           <label class="form-label" for="email">Email</label>
@@ -62,11 +61,6 @@ export function LoginPage() {
           Se connecter
         </button>
 
-        <div class="login-jwt">
-          <span class="login-jwt-icon" aria-hidden="true">🔐</span>
-          <div class="login-jwt-text">Authentification sécurisée par <strong>JWT</strong> (backend) · Session chiffrée · RGPD</div>
-        </div>
-
         <div class="login-signup-link" style="margin-top: 20px; text-align: center; font-size: 0.9rem; color: #666;">
           Pas encore de compte ? <a href="${href("/signup")}" style="color: #2e7d32; font-weight: 600; text-decoration: none;">S'inscrire</a>
         </div>
@@ -74,5 +68,28 @@ export function LoginPage() {
     </div>
   </div>
   `;
+}
+
+function attachLoginHandlers() {
+  const btn = document.getElementById("login-submit");
+  if (!btn) return;
+
+  btn.onclick = async () => {
+    const email = document.getElementById("login-email")?.value || "";
+    const password = document.getElementById("login-password")?.value || "";
+    btn.disabled = true;
+    btn.textContent = "Connexion…";
+
+    try {
+      const res = await login(email.trim(), password);
+      if (res?.token) localStorage.setItem("token", res.token);
+      localStorage.setItem("userEmail", email.trim());
+      navigate("/dashboard");
+    } catch (e) {
+      alert("❌ " + (e?.message || "Login failed"));
+      btn.disabled = false;
+      btn.textContent = "Se connecter";
+    }
+  };
 }
 

@@ -2,6 +2,7 @@ import { LoginPage } from "./pages/login.js";
 import { SignupPage } from "./pages/signup.js";
 import { DashboardPage } from "./pages/dashboard.js";
 import { SiteFormPage } from "./pages/siteForm.js";
+import { SiteEditPage } from "./pages/siteEdit.js";
 import { SiteDetailPage } from "./pages/siteDetail.js";
 import { ComparePage } from "./pages/compare.js";
 import { HistoryPage } from "./pages/history.js";
@@ -11,6 +12,7 @@ const routes = {
   "/signup": SignupPage,
   "/dashboard": DashboardPage,
   "/sites/nouveau": SiteFormPage,
+  "/sites/modifier": SiteEditPage,
   "/sites/detail": SiteDetailPage,
   "/compare": ComparePage,
   "/history": HistoryPage,

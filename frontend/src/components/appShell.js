@@ -18,7 +18,7 @@ export function AppShell({ activePath, title, breadcrumb, topbarRight, contentHt
           </svg>
         </div>
         <div>
-          <div class="logo-text">CarbonTrack</div>
+          <div class="logo-text">KODA</div>
           <div class="logo-badge">BETA</div>
         </div>
       </div>
@@ -27,14 +27,9 @@ export function AppShell({ activePath, title, breadcrumb, topbarRight, contentHt
         <div class="sidebar-section-label">Vue globale</div>
         ${navItem({ label: "Tableau de bord", icon: "📊", to: "/dashboard", activePath })}
         ${navItem({ label: "Mes sites", icon: "🏢", to: "/sites/nouveau", activePath })}
+        ${navItem({ label: "Modifier un site", icon: "✏️", to: "/sites/modifier", activePath })}
         ${navItem({ label: "Comparaison", icon: "⚖️", to: "/compare", activePath })}
         ${navItem({ label: "Historique", icon: "📈", to: "/history", activePath })}
-      </div>
-
-      <div class="sidebar-section">
-        <div class="sidebar-section-label">Rapports</div>
-        <div class="nav-item" role="link" aria-disabled="true"><span class="nav-icon">📄</span>Rapports PDF</div>
-        <div class="nav-item" role="link" aria-disabled="true"><span class="nav-icon">⚙️</span>Paramètres</div>
       </div>
 
       <div class="sidebar-footer">
@@ -46,7 +41,7 @@ export function AppShell({ activePath, title, breadcrumb, topbarRight, contentHt
           </div>
         </div>
         <a href="#" id="logout-btn" class="nav-item" style="margin-top: 10px; color: #d32f2f;">
-          <span class="nav-icon">🚪</span>Déconnexion
+        Déconnexion
         </a>
       </div>
     </aside>

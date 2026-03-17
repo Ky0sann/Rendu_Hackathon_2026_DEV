@@ -1,6 +1,8 @@
-import { href } from "../router.js";
+import { href, navigate } from "../router.js";
+import { signup } from "../api.js";
 
 export function SignupPage() {
+    setTimeout(() => attachSignupHandlers(), 0);
     return `
   <div class="login">
     <div class="login-left">
@@ -14,7 +16,7 @@ export function SignupPage() {
           </svg>
         </div>
         <div>
-          <div class="login-logo-text">CarbonTrack</div>
+          <div class="login-logo-text">KODA</div>
           <div class="login-logo-sub">Plateforme ESG</div>
         </div>
       </div>
@@ -25,7 +27,7 @@ export function SignupPage() {
     <div class="login-right">
       <div class="login-form-box">
         <div class="login-title">Inscription</div>
-        <div class="login-subtitle">Créez votre accès CarbonTrack</div>
+        <div class="login-subtitle">Créez votre accès KODA</div>
 
         <div class="form-group">
           <label class="form-label" for="signup-email">Email</label>
@@ -53,4 +55,27 @@ export function SignupPage() {
     </div>
   </div>
   `;
+}
+
+function attachSignupHandlers() {
+  const btn = document.getElementById("signup-submit");
+  if (!btn) return;
+
+  btn.onclick = async () => {
+    const email = document.getElementById("signup-email")?.value || "";
+    const password = document.getElementById("signup-password")?.value || "";
+    btn.disabled = true;
+    btn.textContent = "Inscription…";
+
+    try {
+      const res = await signup(email.trim(), password);
+      if (res?.token) localStorage.setItem("token", res.token);
+      localStorage.setItem("userEmail", email.trim());
+      navigate("/dashboard");
+    } catch (e) {
+      alert("❌ " + (e?.message || "Signup failed"));
+      btn.disabled = false;
+      btn.textContent = "S'inscrire";
+    }
+  };
 }

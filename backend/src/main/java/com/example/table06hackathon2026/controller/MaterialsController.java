@@ -19,7 +19,7 @@ public class MaterialsController {
     @GetMapping
     public List<MaterialResponse> list() {
         return materialsRepository.findAll().stream()
-                .map(m -> new MaterialResponse(m.getId(), m.getName(), m.getUnits()))
+                .map(m -> new MaterialResponse(m.getId(), m.getName(), m.getUnits(), m.getCarbonCostKgco2eM2()))
                 .toList();
     }
 }

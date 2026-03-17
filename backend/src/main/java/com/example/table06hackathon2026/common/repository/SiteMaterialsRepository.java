@@ -10,4 +10,5 @@ import java.util.List;
 @Repository
 public interface SiteMaterialsRepository extends JpaRepository<SiteMaterialsEntity, Integer> {
     List<SiteMaterialsEntity> findBySiteId(Long siteId);
+    void deleteBySiteId(Long siteId);
 }

@@ -1,37 +1,15 @@
 import { AppShell } from "../components/appShell.js";
-import { sitesService } from "../api.js";
+import { materialsService, sitesService } from "../api.js";
 
-const CONSTRUCTION_FACTOR = 0.12;
 const ELECTRICITY_FACTOR = 0.00005;
 const GAS_FACTOR = 0.002;
-
-const MATERIAL_LABELS = {
-  1: "Concrete",
-  2: "Steel",
-  3: "Glass",
-  4: "Wood",
-  5: "Aluminum",
-  6: "Plastic",
-  7: "Copper",
-  8: "Brick",
-  9: "Cement",
-  10: "Insulation",
-  11: "Stone",
-  12: "Ceramic",
-  13: "Gypsum",
-  14: "Sand",
-  15: "Gravel",
-  16: "PVC",
-  17: "Fiberglass",
-  18: "Carbon Fiber",
-  19: "Rubber",
-  20: "Paint",
-};
 
 const dashboardState = {
   loading: true,
   error: "",
   allSites: [],
+  materials: [],
+  materialCostById: new Map(),
   searchTerm: "",
   selectedSiteId: null,
 };
@@ -47,7 +25,14 @@ async function loadDashboard() {
   rerenderDashboard();
 
   try {
-    dashboardState.allSites = await sitesService.list();
+    const [sites, materials] = await Promise.all([sitesService.list(), materialsService.list()]);
+    dashboardState.allSites = sites || [];
+    dashboardState.materials = materials || [];
+    dashboardState.materialCostById = new Map(
+      (dashboardState.materials || [])
+        .map((m) => [Number(m.id), Number(m.carbonCostKgco2eM2 ?? 0)])
+        .filter(([id]) => Number.isFinite(id))
+    );
     dashboardState.loading = false;
     dashboardState.error = "";
     rerenderDashboard();
@@ -55,6 +40,8 @@ async function loadDashboard() {
     dashboardState.loading = false;
     dashboardState.error = error?.message || "Impossible de charger le dashboard";
     dashboardState.allSites = [];
+    dashboardState.materials = [];
+    dashboardState.materialCostById = new Map();
     rerenderDashboard();
   }
 }
@@ -76,7 +63,7 @@ function rerenderDashboard(options = {}) {
 }
 
 function renderShell() {
-  const preparedAll = (dashboardState.allSites || []).map(enrichSiteMetrics);
+  const preparedAll = (dashboardState.allSites || []).map((s) => enrichSiteMetrics(s, dashboardState.materialCostById));
   const prepared = getFilteredSites(preparedAll);
   const stats = computeGlobalStats(prepared);
   const suggestions = getSiteSuggestions(dashboardState.allSites, dashboardState.searchTerm);
@@ -126,7 +113,7 @@ function renderShell() {
     <div class="chart-grid">
       ${renderTrendCard(prepared, dashboardState.loading)}
       ${renderSplitCard(stats)}
-      ${renderCategoriesCard(prepared)}
+      ${renderCategoriesCard(prepared, dashboardState.materials)}
     </div>
 
     <div class="bottom-row">
@@ -203,12 +190,19 @@ function getFilteredSites(preparedAll) {
   });
 }
 
-function enrichSiteMetrics(site) {
+function enrichSiteMetrics(site, materialCostById) {
   const surface = Number(site.surface || 0);
   const employees = Number(site.employeeCount || 0);
   const electricity = Number(site.electricityKwh ?? site.energyConsumption ?? 0);
   const gas = Number(site.gasM3 || 0);
-  const construction = Math.max(surface * CONSTRUCTION_FACTOR, 0);
+  const materialsKgCo2 = (site.materials || []).reduce((acc, m) => {
+    const id = Number(m.materialId);
+    const qty = Number(m.quantity || 0);
+    const factor = Number(materialCostById?.get(id) ?? 0);
+    if (!Number.isFinite(id) || !Number.isFinite(qty) || !Number.isFinite(factor)) return acc;
+    return acc + qty * factor;
+  }, 0);
+  const construction = Math.max(materialsKgCo2 / 1000, 0);
   const operation = Math.max(electricity * ELECTRICITY_FACTOR + gas * GAS_FACTOR, 0);
   const totalCo2 = construction + operation;
   const co2PerM2 = surface > 0 ? totalCo2 / surface : 0;
@@ -322,36 +316,43 @@ function renderSplitCard(stats) {
   `;
 }
 
-function renderCategoriesCard(sites) {
-  const materialMap = new Map();
+function renderCategoriesCard(sites, materialsCatalog) {
+  const materialById = new Map((materialsCatalog || []).map((m) => [Number(m.id), m]));
+  const impactByMaterialId = new Map(); // id -> tons CO2e (construction)
 
   sites.forEach((site) => {
     (site.materials || []).forEach((m) => {
-      const key = m.materialId || "inconnu";
-      materialMap.set(key, (materialMap.get(key) || 0) + Number(m.quantity || 0));
+      const id = Number(m.materialId);
+      const qty = Number(m.quantity || 0);
+      const mat = materialById.get(id);
+      const factorKgPerM2 = Number(mat?.carbonCostKgco2eM2 ?? 0); // kgCO2e / m2
+      if (!Number.isFinite(id) || !Number.isFinite(qty) || !Number.isFinite(factorKgPerM2)) return;
+
+      const tons = (qty * factorKgPerM2) / 1000;
+      impactByMaterialId.set(id, (impactByMaterialId.get(id) || 0) + tons);
     });
   });
 
-  const categories = [...materialMap.entries()]
-    .map(([id, qty]) => ({
-      id,
-      qty,
-      name: getMaterialLabel(id),
-    }))
-    .sort((a, b) => b.qty - a.qty)
+  const categories = [...impactByMaterialId.entries()]
+    .map(([id, tons]) => {
+      const mat = materialById.get(Number(id));
+      const name = mat?.name ? String(mat.name) : `Matériau #${id}`;
+      return { id, tons, name };
+    })
+    .sort((a, b) => b.tons - a.tons)
     .slice(0, 5);
 
-  const max = Math.max(...categories.map((c) => c.qty), 1);
+  const max = Math.max(...categories.map((c) => c.tons), 1);
 
   const content = categories.length
     ? categories
         .map((cat) => {
-          const width = Math.max((cat.qty / max) * 100, 3);
+          const width = Math.max((cat.tons / max) * 100, 3);
           return `
             <div class="chart-row">
               <div class="chart-row-label">${escapeHtml(cat.name)}</div>
               <div class="bar-track"><div class="bar-fill bar-fill-alt" style="width:${width}%;"></div></div>
-              <div class="chart-row-value">${formatNumber(cat.qty, 0)}</div>
+              <div class="chart-row-value">${formatNumber(cat.tons, 2)} t</div>
             </div>
           `;
         })
@@ -362,8 +363,8 @@ function renderCategoriesCard(sites) {
     <div class="card">
       <div class="chart-header">
         <div>
-          <div class="chart-title">Par catégorie</div>
-          <div class="chart-subtitle">Volume matériaux déclarés</div>
+          <div class="chart-title">Par matériau</div>
+          <div class="chart-subtitle">CO₂ construction (tCO₂e) — calculé depuis quantités × facteur</div>
         </div>
       </div>
       <div class="chart-area">
@@ -371,14 +372,6 @@ function renderCategoriesCard(sites) {
       </div>
     </div>
   `;
-}
-
-function getMaterialLabel(materialId) {
-  const numericId = Number(materialId);
-  if (Number.isFinite(numericId) && MATERIAL_LABELS[numericId]) {
-    return MATERIAL_LABELS[numericId];
-  }
-  return `Matériau #${materialId}`;
 }
 
 function renderSitesTable(sites, loading, totalSiteCount) {
