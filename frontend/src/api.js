@@ -33,3 +33,16 @@ export async function signup(email, password) {
 
     return response.json();
 }
+
+export const sitesService = {
+    create(sitePayload) {
+        return request("/sites", {
+            method: "POST",
+            body: JSON.stringify(sitePayload),
+        });
+    },
+
+    list() {
+        return request("/sites");
+    },
+};

@@ -32,14 +32,6 @@ export function AppShell({ activePath, title, breadcrumb, topbarRight, contentHt
       </div>
 
       <div class="sidebar-section">
-        <div class="sidebar-section-label">Analyse</div>
-        <div class="nav-item" role="link" aria-disabled="true"><span class="nav-icon">🏗️</span>Construction</div>
-        <div class="nav-item" role="link" aria-disabled="true"><span class="nav-icon">⚡</span>Exploitation</div>
-        <div class="nav-item" role="link" aria-disabled="true"><span class="nav-icon">🚗</span>Mobilité</div>
-        <div class="nav-item" role="link" aria-disabled="true"><span class="nav-icon">🌿</span>Réductions</div>
-      </div>
-
-      <div class="sidebar-section">
         <div class="sidebar-section-label">Rapports</div>
         <div class="nav-item" role="link" aria-disabled="true"><span class="nav-icon">📄</span>Rapports PDF</div>
         <div class="nav-item" role="link" aria-disabled="true"><span class="nav-icon">⚙️</span>Paramètres</div>
