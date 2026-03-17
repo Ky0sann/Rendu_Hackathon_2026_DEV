@@ -71,3 +71,9 @@ export const sitesService = {
         return request("/sites");
     },
 };
+
+export const materialsService = {
+    list() {
+        return request("/materials");
+    },
+};

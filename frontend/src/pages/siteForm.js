@@ -1,5 +1,5 @@
 import { AppShell } from "../components/appShell.js";
-import { sitesService } from "../api.js";
+import { materialsService, sitesService } from "../api.js";
 import { navigate } from "../router.js";
 
 // État global du formulaire
@@ -25,15 +25,13 @@ let formState = {
     carpoolingRate: "",
     
     // Matériaux
-    materials: [
-      { name: "Béton", quantity: "", unit: "tonnes" },
-      { name: "Acier", quantity: "", unit: "tonnes" },
-      { name: "Brique", quantity: "", unit: "m²" },
-      { name: "Isolant", quantity: "", unit: "m²" }
-    ]
+    materials: []
   },
   errors: {}
 };
+
+let materialsCatalog = [];
+let materialsCatalogStatus = "idle"; // idle | loading | loaded | error
 
 const STEPS = [
   { id: 1, label: "Infos générales", icon: "🏢" },
@@ -124,6 +122,44 @@ function updateField(fieldName, value) {
 function updateMaterial(index, field, value) {
   if (formState.data.materials[index]) {
     formState.data.materials[index][field] = value;
+  }
+  renderForm();
+}
+
+function addMaterialRow() {
+  formState.data.materials.push({
+    materialId: "",
+    name: "",
+    quantity: "",
+    unit: "",
+  });
+  renderForm();
+}
+
+function removeMaterialRow(index) {
+  formState.data.materials.splice(index, 1);
+  renderForm();
+}
+
+function selectMaterial(index, materialId) {
+  const mat = materialsCatalog.find((m) => String(m.id) === String(materialId));
+  if (!mat) return;
+  formState.data.materials[index].materialId = mat.id;
+  formState.data.materials[index].name = mat.name;
+  formState.data.materials[index].unit = mat.units;
+  renderForm();
+}
+
+async function ensureMaterialsCatalogLoaded() {
+  if (materialsCatalogStatus === "loaded" || materialsCatalogStatus === "loading") return;
+  materialsCatalogStatus = "loading";
+  renderForm();
+  try {
+    materialsCatalog = await materialsService.list();
+    materialsCatalog.sort((a, b) => String(a.name).localeCompare(String(b.name), "fr"));
+    materialsCatalogStatus = "loaded";
+  } catch (e) {
+    materialsCatalogStatus = "error";
   }
   renderForm();
 }
@@ -368,6 +404,19 @@ function renderStep3() {
 
 function renderStep4() {
   const { data } = formState;
+  const statusLine = (() => {
+    if (materialsCatalogStatus === "loading") return `<div class="field-hint">Chargement des matériaux…</div>`;
+    if (materialsCatalogStatus === "error") return `<div class="field-hint" style="color:#dc2626;">Impossible de charger les matériaux (API).</div>`;
+    return "";
+  })();
+
+  const displayUnit = (unit) => {
+    if (!unit) return "";
+    if (unit === "m2") return "m²";
+    if (unit === "unit") return "unité";
+    return unit;
+  };
+
   return `
     <div class="form-section-card">
       <div class="form-section-header">
@@ -375,27 +424,45 @@ function renderStep4() {
         <div><div class="form-section-title">Matériaux de construction</div></div>
       </div>
       <div class="form-section-body">
+        ${statusLine}
+
+        ${data.materials.length === 0 ? `<div class="placeholder-text" style="margin-bottom:12px;">Aucun matériau ajouté.</div>` : ""}
+
         ${data.materials.map((mat, idx) => `
-          <div class="form-row form-row-2" style="margin-bottom:12px;">
+          <div class="form-row form-row-3" style="margin-bottom:12px;grid-template-columns: 1.2fr 1fr 0.7fr;">
             <div class="field-group">
-              <div class="field-label">${mat.name}</div>
-              <input type="text" 
-                class="field-input" 
-                placeholder="Quantité" 
+              <div class="field-label">Matériau</div>
+              <select class="field-select" onchange="window.selectMaterial(${idx}, this.value)">
+                <option value="">Sélectionner…</option>
+                ${materialsCatalog.map((m) => `
+                  <option value="${m.id}" ${String(mat.materialId) === String(m.id) ? "selected" : ""}>
+                    ${m.name}
+                  </option>
+                `).join("")}
+              </select>
+              <div class="field-hint">Liste issue de la base matériaux.</div>
+            </div>
+            <div class="field-group">
+              <div class="field-label">Quantité</div>
+              <input type="number"
+                class="field-input"
+                placeholder="0"
                 value="${mat.quantity}"
                 onchange="window.updateMaterial(${idx}, 'quantity', this.value)" />
             </div>
             <div class="field-group">
               <div class="field-label">Unité</div>
-              <select class="field-select" onchange="window.updateMaterial(${idx}, 'unit', this.value)">
-                <option ${mat.unit === "tonnes" ? "selected" : ""}>tonnes</option>
-                <option ${mat.unit === "m²" ? "selected" : ""}>m²</option>
-                <option ${mat.unit === "ml" ? "selected" : ""}>ml</option>
-              </select>
+              <input class="field-input" value="${displayUnit(mat.unit)}" placeholder="—" disabled />
             </div>
           </div>
+          <div style="display:flex;justify-content:flex-end;margin-top:-6px;margin-bottom:12px;">
+            <button class="btn btn-outline btn-sm" type="button" onclick="window.removeMaterialRow(${idx})">Supprimer</button>
+          </div>
         `).join("")}
-        <div class="field-hint">Saisissez les quantités estimées pour chaque type de matériau.</div>
+
+        <div style="display:flex;gap:10px;align-items:center;margin-top:8px;">
+          <button class="btn btn-green" type="button" onclick="window.addMaterialRow()">+ Ajouter un matériau</button>
+        </div>
       </div>
     </div>
   `;
@@ -403,17 +470,14 @@ function renderStep4() {
 
 function renderStep5() {
   const { data } = formState;
-  const co2Total = (
-    parseFloat(data.electricityKwh || 0) * 0.05 + 
-    parseFloat(data.gasM3 || 0) * 2.0
-  ).toFixed(2);
 
   return `
     <div style="display:flex;flex-direction:column;gap:16px;">
       <div class="card" style="background:linear-gradient(135deg, #10b981 0%, #059669 100%);color:white;padding:24px;">
-        <div style="font-size:14px;margin-bottom:8px;opacity:0.9;">Empreinte carbone estimée</div>
-        <div style="font-size:42px;font-weight:700;">${co2Total}</div>
+        <div style="font-size:14px;margin-bottom:8px;opacity:0.9;">Empreinte carbone</div>
+        <div style="font-size:42px;font-weight:700;">—</div>
         <div style="font-size:14px;">tCO₂e</div>
+        <div style="font-size:12px;margin-top:8px;opacity:0.9;">Calculée par le backend après soumission (pas de calcul factice côté front).</div>
       </div>
 
       <div class="form-section-card">
@@ -514,6 +578,9 @@ function renderForm() {
   // Attacher les fonctions globales
   window.updateField = updateField;
   window.updateMaterial = updateMaterial;
+  window.addMaterialRow = addMaterialRow;
+  window.removeMaterialRow = removeMaterialRow;
+  window.selectMaterial = selectMaterial;
   window.nextStep = nextStep;
   window.prevStep = prevStep;
   window.goToStep = goToStep;
@@ -522,6 +589,7 @@ function renderForm() {
 }
 
 export function SiteFormPage() {
+  ensureMaterialsCatalogLoaded();
   setTimeout(() => renderForm(), 0);
   return `<div id="form-placeholder"></div>`;
 }

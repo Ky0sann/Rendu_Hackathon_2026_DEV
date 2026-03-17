@@ -25,26 +25,26 @@ FROM seq
 --------------------------------------------------
 
 INSERT INTO materials (id, name, units, created_at, updated_at) VALUES
-                                                                    (1,'Concrete','kg',NOW(),NOW()),
-                                                                    (2,'Steel','kg',NOW(),NOW()),
-                                                                    (3,'Glass','m2',NOW(),NOW()),
-                                                                    (4,'Wood','kg',NOW(),NOW()),
-                                                                    (5,'Aluminum','kg',NOW(),NOW()),
-                                                                    (6,'Plastic','kg',NOW(),NOW()),
-                                                                    (7,'Copper','kg',NOW(),NOW()),
-                                                                    (8,'Brick','unit',NOW(),NOW()),
-                                                                    (9,'Cement','kg',NOW(),NOW()),
-                                                                    (10,'Insulation','m2',NOW(),NOW()),
-                                                                    (11,'Stone','kg',NOW(),NOW()),
-                                                                    (12,'Ceramic','m2',NOW(),NOW()),
-                                                                    (13,'Gypsum','kg',NOW(),NOW()),
-                                                                    (14,'Sand','kg',NOW(),NOW()),
-                                                                    (15,'Gravel','kg',NOW(),NOW()),
+                                                                    (1,'Béton','kg',NOW(),NOW()),
+                                                                    (2,'Acier','kg',NOW(),NOW()),
+                                                                    (3,'Verre','m²',NOW(),NOW()),
+                                                                    (4,'Bois','kg',NOW(),NOW()),
+                                                                    (5,'Aluminium','kg',NOW(),NOW()),
+                                                                    (6,'Plastique','kg',NOW(),NOW()),
+                                                                    (7,'Cuivre','kg',NOW(),NOW()),
+                                                                    (8,'Brique','unité',NOW(),NOW()),
+                                                                    (9,'Ciment','kg',NOW(),NOW()),
+                                                                    (10,'Isolation','m²',NOW(),NOW()),
+                                                                    (11,'Pierre','kg',NOW(),NOW()),
+                                                                    (12,'Céramique','m²',NOW(),NOW()),
+                                                                    (13,'Gypse','kg',NOW(),NOW()),
+                                                                    (14,'Sable','kg',NOW(),NOW()),
+                                                                    (15,'Gravier','kg',NOW(),NOW()),
                                                                     (16,'PVC','kg',NOW(),NOW()),
-                                                                    (17,'Fiberglass','m2',NOW(),NOW()),
-                                                                    (18,'Carbon Fiber','kg',NOW(),NOW()),
-                                                                    (19,'Rubber','kg',NOW(),NOW()),
-                                                                    (20,'Paint','L',NOW(),NOW())
+                                                                    (17,'Fibre de verre','m²',NOW(),NOW()),
+                                                                    (18,'Fibre de carbone','kg',NOW(),NOW()),
+                                                                    (19,'Caoutchouc','kg',NOW(),NOW()),
+                                                                    (20,'Peinture','L',NOW(),NOW())
     ON CONFLICT (id) DO NOTHING;
 
 --------------------------------------------------
